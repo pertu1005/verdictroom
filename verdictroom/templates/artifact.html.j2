@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verdict · VerdictRoom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;510;590&family=JetBrains+Mono:wght@400;500&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+:root {
+  --bg-canvas: #0a0a0c;
+  --bg-panel: #111114;
+  --bg-surface: #18181d;
+  --bg-elevated: #1d1d23;
+  --text-primary: #f7f8f8;
+  --text-secondary: #d0d6e0;
+  --text-tertiary: #8a8f98;
+  --text-quaternary: #62666d;
+  --accent: #d4af37;
+  --accent-hover: #e6c155;
+  --accent-bg: #b8941f;
+  --justice-red: #c4452f;
+  --justice-green: #4a8a4a;
+  --border-subtle: rgba(255,255,255,0.05);
+  --border-standard: rgba(255,255,255,0.08);
+  --surface-translucent: rgba(255,255,255,0.02);
+  --surface-translucent-hover: rgba(255,255,255,0.04);
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-serif: 'Crimson Pro', 'Iowan Old Style', Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv01', 'ss03';
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+.bg-glow {
+  position: fixed; top: -300px; left: 50%; transform: translateX(-50%);
+  width: 1200px; height: 700px;
+  background: radial-gradient(ellipse at center, rgba(212,175,55,0.08), transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto; padding: 56px 32px 80px;
+  position: relative; z-index: 1;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text-tertiary); font-size: 13px; font-weight: 510;
+  letter-spacing: -0.13px; margin-bottom: 22px; text-transform: uppercase;
+}
+.brand .logo { color: var(--accent); font-size: 18px; }
+h1.case {
+  font-family: var(--font-serif); font-size: 36px; font-weight: 600;
+  line-height: 1.2; letter-spacing: -0.6px; margin: 0 0 24px;
+  color: var(--text-primary); max-width: 920px;
+}
+.case-meta {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px;
+}
+.tag {
+  display: inline-flex; align-items: center; padding: 4px 10px;
+  background: var(--surface-translucent);
+  border: 1px solid var(--border-standard); border-radius: 6px;
+  color: var(--text-secondary); font-size: 12px; font-weight: 510;
+  font-family: var(--font-mono);
+}
+.tag.gold {
+  background: rgba(212,175,55,0.08);
+  border-color: rgba(212,175,55,0.4);
+  color: var(--accent);
+}
+section {
+  margin-bottom: 36px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-standard);
+  border-radius: 14px;
+  padding: 28px 32px;
+}
+section.verdict-card {
+  border: 1px solid rgba(212,175,55,0.4);
+  background: linear-gradient(180deg, rgba(212,175,55,0.04), var(--bg-panel) 60%);
+}
+h2.section-title {
+  font-size: 22px; font-weight: 510; letter-spacing: -0.5px;
+  margin: 0 0 16px; color: var(--text-primary);
+  display: flex; align-items: center; gap: 10px;
+}
+h2.section-title::before {
+  content: ''; display: inline-block; width: 4px; height: 18px;
+  background: var(--accent); border-radius: 2px;
+}
+.section-desc {
+  color: var(--text-tertiary); font-size: 14px;
+  margin: -8px 0 22px; max-width: 720px;
+}
+/* Verdict big number */
+.verdict-headline {
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.verdict-label {
+  font-family: var(--font-serif); font-size: 13px; text-transform: uppercase;
+  letter-spacing: 1.5px; color: var(--accent); margin-bottom: 4px;
+}
+.verdict-value {
+  font-family: var(--font-serif); font-size: 44px; font-weight: 600;
+  letter-spacing: -1px; color: var(--text-primary); line-height: 1;
+}
+.verdict-count {
+  font-family: var(--font-mono); font-size: 18px; color: var(--text-secondary);
+  background: var(--bg-surface); border: 1px solid var(--border-standard);
+  padding: 8px 14px; border-radius: 8px;
+}
+.verdict-count strong { color: var(--accent); font-weight: 510; }
+.verdict-opinion {
+  font-family: var(--font-serif); font-size: 17px; line-height: 1.7;
+  color: var(--text-secondary); white-space: pre-wrap;
+}
+.verdict-opinion p { margin: 12px 0; }
+.dissent {
+  margin-top: 22px; padding-top: 22px;
+  border-top: 1px dashed var(--border-standard);
+}
+.dissent-label {
+  font-size: 11px; font-weight: 510; text-transform: uppercase;
+  letter-spacing: 0.6px; color: var(--justice-red); margin-bottom: 8px;
+}
+.dissent-text {
+  font-family: var(--font-serif); font-size: 16px; line-height: 1.7;
+  color: var(--text-tertiary); font-style: italic;
+}
+.turning-point {
+  margin-top: 22px; padding: 14px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-standard); border-left: 3px solid var(--accent);
+  border-radius: 8px;
+}
+.turning-point-label {
+  font-size: 11px; font-weight: 510; text-transform: uppercase;
+  letter-spacing: 0.6px; color: var(--accent); margin-bottom: 4px;
+}
+.recommendation {
+  margin-top: 16px; color: var(--text-secondary); font-size: 14px;
+}
+/* Stats */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.stat-card {
+  background: var(--surface-translucent);
+  border: 1px solid var(--border-standard);
+  border-radius: 10px; padding: 14px 16px;
+}
+.stat-label {
+  font-size: 11px; font-weight: 510; text-transform: uppercase;
+  letter-spacing: 0.4px; color: var(--text-tertiary); margin-bottom: 6px;
+}
+.stat-value {
+  font-size: 22px; font-weight: 510; color: var(--text-primary);
+  font-family: var(--font-mono); letter-spacing: -0.3px;
+}
+/* Vote curve */
+.chart-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-standard);
+  border-radius: 10px;
+  padding: 20px 24px; height: 320px;
+  position: relative;
+}
+#chart { width: 100%; height: 100%; }
+.chart-legend {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;
+  font-size: 13px;
+}
+.chart-legend-row {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface-translucent);
+  border: 1px solid var(--border-standard);
+  border-radius: 6px; padding: 4px 10px; color: var(--text-secondary);
+  font-family: var(--font-mono); font-size: 12px;
+}
+.chart-legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+/* Jurors panel */
+.jurors-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.juror-card {
+  background: var(--surface-translucent);
+  border: 1px solid var(--border-standard);
+  border-radius: 10px; padding: 14px;
+  position: relative; overflow: hidden;
+  transition: all 120ms ease;
+}
+.juror-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--juror-color, var(--accent));
+}
+.juror-card:hover { background: var(--surface-translucent-hover); }
+.juror-name {
+  font-weight: 510; color: var(--text-primary); font-size: 14px;
+  margin: 0 0 2px; padding-left: 6px;
+}
+.juror-id {
+  font-family: var(--font-mono); font-size: 10px;
+  color: var(--juror-color, var(--accent));
+  margin-right: 6px;
+}
+.juror-meta {
+  font-size: 11.5px; color: var(--text-tertiary);
+  font-family: var(--font-mono); margin-bottom: 8px; padding-left: 6px;
+}
+.juror-bg {
+  font-size: 12.5px; color: var(--text-secondary);
+  line-height: 1.45; padding-left: 6px; margin: 4px 0 0;
+}
+/* Rounds */
+.round-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-standard);
+  border-radius: 12px; margin-bottom: 14px; overflow: hidden;
+}
+.round-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; cursor: pointer;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-standard);
+  transition: background 120ms ease;
+}
+.round-head:hover { background: rgba(255,255,255,0.04); }
+.round-title {
+  display: flex; align-items: center; gap: 10px;
+}
+.round-num {
+  font-family: var(--font-mono); font-size: 11px;
+  background: rgba(212,175,55,0.12); color: var(--accent);
+  border: 1px solid rgba(212,175,55,0.3);
+  border-radius: 6px; padding: 3px 8px;
+}
+.round-name {
+  font-weight: 510; font-size: 15px; color: var(--text-primary);
+}
+.round-tally {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.round-tally-pill {
+  font-family: var(--font-mono); font-size: 11px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-standard);
+  border-radius: 4px; padding: 2px 8px;
+  color: var(--text-secondary);
+}
+.round-body {
+  padding: 14px 18px 18px;
+}
+.statement {
+  display: flex; gap: 12px; padding: 10px 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+.statement:last-child { border-bottom: 0; }
+.statement-avatar {
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 510; font-size: 12px; color: white;
+  background: var(--juror-color, var(--accent));
+  font-family: var(--font-mono);
+}
+.statement-body { flex: 1; min-width: 0; }
+.statement-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.statement-name {
+  font-weight: 510; color: var(--text-primary); font-size: 13.5px;
+}
+.statement-meta {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--text-tertiary);
+}
+.statement-vote {
+  font-family: var(--font-mono); font-size: 10.5px;
+  padding: 1px 7px; border-radius: 4px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-standard);
+  color: var(--text-secondary);
+}
+.statement-vote.guilty, .statement-vote.no, .statement-vote.impermissible {
+  color: var(--justice-red);
+  border-color: rgba(196,69,47,0.3);
+  background: rgba(196,69,47,0.06);
+}
+.statement-vote.not_guilty, .statement-vote.yes, .statement-vote.permissible {
+  color: var(--justice-green);
+  border-color: rgba(74,138,74,0.3);
+  background: rgba(74,138,74,0.06);
+}
+.statement-text {
+  font-family: var(--font-serif); font-size: 16px; line-height: 1.7;
+  color: var(--text-secondary); margin: 4px 0 0;
+}
+/* Footer */
+footer {
+  text-align: center; color: var(--text-quaternary);
+  font-size: 12px; padding: 24px 0 0; margin-top: 32px;
+  border-top: 1px solid var(--border-subtle);
+}
+footer .mono { font-family: var(--font-mono); }
+@media (max-width: 720px) {
+  .wrap { padding: 40px 18px 60px; }
+  h1.case { font-size: 26px; }
+  .verdict-value { font-size: 32px; }
+  section { padding: 22px 20px; }
+}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="wrap">
+  <div class="brand"><span class="logo">⚖️</span> VerdictRoom · Deliberation Engine</div>
+  <h1 class="case">{{ case }}</h1>
+  <div class="case-meta">
+    <span class="tag gold">{{ jurors|length }} jurors</span>
+    <span class="tag">{{ rounds|length }} rounds</span>
+    <span class="tag">{{ flips }} vote shifts</span>
+    <span class="tag">{{ "{:,}".format(total_tokens) }} tokens</span>
+    <span class="tag">{{ elapsed_seconds }}s</span>
+  </div>
+
+  <section class="verdict-card">
+    <div class="verdict-headline">
+      <div>
+        <div class="verdict-label">Verdict</div>
+        <div class="verdict-value">{{ verdict.majority_verdict|upper if verdict.majority_verdict else "HUNG" }}</div>
+      </div>
+      <div class="verdict-count">
+        <strong>{{ verdict.majority_count }}</strong> for · {{ verdict.minority_count }} against
+      </div>
+    </div>
+    {% if verdict.majority_opinion %}
+      <div class="verdict-opinion">{{ verdict.majority_opinion }}</div>
+    {% endif %}
+    {% if verdict.dissenting_opinion %}
+      <div class="dissent">
+        <div class="dissent-label">Dissent</div>
+        <div class="dissent-text">{{ verdict.dissenting_opinion }}</div>
+      </div>
+    {% endif %}
+    {% if verdict.key_turning_point %}
+      <div class="turning-point">
+        <div class="turning-point-label">Key turning point</div>
+        <div>{{ verdict.key_turning_point }}</div>
+      </div>
+    {% endif %}
+    {% if verdict.sentence_or_recommendation %}
+      <div class="recommendation"><strong>Recommendation:</strong> {{ verdict.sentence_or_recommendation }}</div>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2 class="section-title">Vote curve</h2>
+    <p class="section-desc">How the panel's votes shifted across all {{ rounds|length }} rounds. Hover any line to see exact counts.</p>
+    <div class="chart-wrap"><svg id="chart"></svg></div>
+    <div class="chart-legend" id="chart-legend"></div>
+  </section>
+
+  <section>
+    <h2 class="section-title">The Panel</h2>
+    <p class="section-desc">12 distinct jurors empaneled for this case. Color-coded for transcript reference.</p>
+    <div class="jurors-grid">
+      {% for j in jurors %}
+        <div class="juror-card" style="--juror-color: {{ juror_meta[j.id].color }};">
+          <p class="juror-name"><span class="juror-id">{{ j.id }}</span>{{ j.name }}</p>
+          <div class="juror-meta">{{ j.age }} · {{ j.profession }} · {{ j.ideology }}</div>
+          {% if j.background %}<p class="juror-bg">{{ j.background }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">Transcript</h2>
+    <p class="section-desc">Full deliberation. Click a round header to collapse or expand.</p>
+    {% for r in rounds %}
+      <div class="round-card" data-round="{{ r.index }}">
+        <div class="round-head" onclick="this.parentElement.classList.toggle('collapsed')">
+          <div class="round-title">
+            <span class="round-num">Round {{ r.index }}</span>
+            <span class="round-name">{{ r.label }}</span>
+          </div>
+          <div class="round-tally">
+            {% for verdict_label, count in r.tally.items() %}
+              <span class="round-tally-pill">{{ verdict_label }}: {{ count }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="round-body">
+          {% for s in r.statements %}
+            {% set j = juror_meta[s.juror_id] %}
+            {% set ballot = r.ballot_by_juror.get(s.juror_id, {}) %}
+            <div class="statement">
+              <div class="statement-avatar" style="background: {{ j.color }};">{{ j.name[:1] }}{{ j.name.split()[-1][:1] if (' ' in j.name) else '' }}</div>
+              <div class="statement-body">
+                <div class="statement-head">
+                  <span class="statement-name">{{ j.name }}</span>
+                  <span class="statement-meta">{{ s.juror_id }} · {{ j.profession }}</span>
+                  {% if ballot.verdict %}
+                    <span class="statement-vote {{ ballot.verdict }}">{{ ballot.verdict|upper }} ({{ "%.0f"|format(ballot.confidence * 100) }}%)</span>
+                  {% endif %}
+                </div>
+                <p class="statement-text">{{ s.text }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+
+  <footer>
+    Generated by VerdictRoom · run <span class="mono">{{ run_id }}</span> · {{ generated_at }}
+  </footer>
+</div>
+
+<script id="curve-data" type="application/json">{{ vote_curve_json|safe }}</script>
+<script id="round-labels" type="application/json">{{ round_labels|tojson }}</script>
+<script>
+(function(){
+  const series = JSON.parse(document.getElementById('curve-data').textContent || '[]');
+  const labels = JSON.parse(document.getElementById('round-labels').textContent || '[]');
+  if (!series.length || !labels.length) {
+    document.getElementById('chart').outerHTML = '<div style="padding:20px;color:#62666d">No vote data.</div>';
+    return;
+  }
+
+  const palette = {
+    guilty: '#c4452f', impermissible: '#c4452f', no: '#c4452f',
+    not_guilty: '#4a8a4a', permissible: '#4a8a4a', yes: '#4a8a4a',
+    abstain: '#8a8f98',
+  };
+  const fallback = ['#7170ff','#10b981','#f59e0b','#ef4444','#06b6d4','#a855f7'];
+
+  const svg = d3.select('#chart');
+  const wrap = document.querySelector('.chart-wrap');
+  const w = wrap.clientWidth - 48, h = 280;
+  svg.attr('viewBox', `0 0 ${w+48} ${h+40}`).attr('preserveAspectRatio','xMidYMid meet');
+  const g = svg.append('g').attr('transform', 'translate(40,16)');
+
+  const x = d3.scalePoint().domain(labels.map((_,i)=>i+1)).range([0, w-20]).padding(0.1);
+  const maxCount = d3.max(series, s => d3.max(s.series)) || 12;
+  const y = d3.scaleLinear().domain([0, Math.max(maxCount, 12)]).range([h, 0]);
+
+  // Grid lines
+  g.append('g').attr('class','grid')
+    .selectAll('line').data(y.ticks(6)).join('line')
+    .attr('x1', 0).attr('x2', w-20)
+    .attr('y1', d => y(d)).attr('y2', d => y(d))
+    .attr('stroke', 'rgba(255,255,255,0.05)');
+
+  // Axes
+  g.append('g').attr('transform', `translate(0,${h})`).call(
+    d3.axisBottom(x).tickFormat(i => `R${i}`)
+  ).selectAll('text').attr('fill','#8a8f98').attr('font-family','JetBrains Mono');
+  g.append('g').call(d3.axisLeft(y).ticks(6))
+    .selectAll('text').attr('fill','#8a8f98').attr('font-family','JetBrains Mono');
+  g.selectAll('.domain, .tick line').attr('stroke', '#62666d');
+
+  const line = d3.line()
+    .x((_,i) => x(i+1))
+    .y(d => y(d))
+    .curve(d3.curveMonotoneX);
+
+  series.forEach((s, idx) => {
+    const color = palette[s.verdict] || fallback[idx % fallback.length];
+    g.append('path')
+      .datum(s.series)
+      .attr('fill','none')
+      .attr('stroke', color)
+      .attr('stroke-width', 2.5)
+      .attr('d', line);
+    g.selectAll(`.dot-${idx}`).data(s.series).join('circle')
+      .attr('cx', (_,i) => x(i+1))
+      .attr('cy', d => y(d))
+      .attr('r', 4)
+      .attr('fill', color)
+      .attr('stroke', '#0a0a0c').attr('stroke-width', 1.5)
+      .append('title').text((d,i) => `${s.verdict} R${i+1}: ${d}`);
+  });
+
+  // Legend
+  const legendEl = document.getElementById('chart-legend');
+  series.forEach((s, idx) => {
+    const color = palette[s.verdict] || fallback[idx % fallback.length];
+    const row = document.createElement('span');
+    row.className = 'chart-legend-row';
+    row.innerHTML = `<span class="chart-legend-dot" style="background:${color}"></span>${s.verdict}`;
+    legendEl.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+dist/
+output/
+.tokens.json
+.idea/
+.vscode/
+*.swp
+.pytest_cache/
+.coverage
+htmlcov/
